@@ -1,0 +1,16 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/LoginPage",
+    "pages/CheckoutPage",
+    "pages/PaymentPage",
+    "pages/StoreEditPage",
+    "pages/RechargePage",
+    "pages/SearchPage",
+    "pages/MapPage",
+    "pages/MapSelectPage",
+    "pages/EditProfilePage",
+    "pages/MessagePage",
+    "pages/AddressPage"
+  ]
+}

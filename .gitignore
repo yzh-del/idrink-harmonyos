@@ -1,0 +1,16 @@
+# ---- 课程材料与备份（不公开）----
+报告/
+备份/
+
+# ---- 依赖与构建产物 ----
+node_modules/
+oh_modules/
+**/build/
+.hvigor/
+.preview/
+.idea/
+.clangd/
+.appanalyzer/
+local.properties
+*.log
+.env

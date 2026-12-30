@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>吾饮良品 - 智慧运营中台</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <style>
+        :root { 
+            --el-color-primary: #C19D65; 
+            --bg-dark: #1a1c22; 
+            --bg-light: #f5f7fa;
+            --text-primary: #303133;
+        }
+        body { margin: 0; font-family: 'PingFang SC', 'Helvetica Neue', Arial, sans-serif; background-color: var(--bg-light); }
+        .app-container { display: flex; height: 100vh; overflow: hidden; }
+        
+        /* 侧边栏美化 */
+        .sidebar { width: 240px; background-color: var(--bg-dark); color: #fff; display: flex; flex-direction: column; box-shadow: 4px 0 10px rgba(0,0,0,0.1); z-index: 10; }
+        .logo-area { height: 70px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: var(--el-color-primary); border-bottom: 1px solid rgba(255,255,255,0.1); letter-spacing: 1px; }
+        .logo-icon { width: 28px; height: 28px; margin-right: 10px; background: linear-gradient(135deg, #C19D65, #e0cba0); border-radius: 6px; }
+        .el-menu { border-right: none !important; background-color: transparent !important; }
+        .el-menu-item { color: #bfcbd9 !important; font-size: 15px; margin: 4px 0; }
+        .el-menu-item:hover { background-color: rgba(255,255,255,0.05) !important; color: #fff !important; }
+        .el-menu-item.is-active { 
+            color: #fff !important; 
+            background: linear-gradient(90deg, rgba(193, 157, 101, 0.2), transparent) !important; 
+            border-left: 4px solid var(--el-color-primary); 
+            font-weight: bold;
+        }
+
+        /* 主内容区 */
+        .main-content { flex: 1; display: flex; flex-direction: column; background: #f0f2f5; position: relative; }
+        .header { height: 70px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: space-between; padding: 0 30px; z-index: 9; }
+        .header h3 { margin: 0; font-size: 18px; color: #333; font-weight: 600; }
+        .content-scroll { flex: 1; overflow-y: auto; padding: 25px; }
+
+        /* --- 核心美化：Dashboard 卡片 --- */
+        .dashboard-row { margin-bottom: 25px; }
+        .stat-card-new {
+            border-radius: 12px;
+            padding: 25px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transition: transform 0.3s;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .stat-card-new:hover { transform: translateY(-5px); }
+        .stat-card-new h4 { margin: 0 0 10px 0; font-size: 14px; opacity: 0.9; font-weight: normal; }
+        .stat-card-new p { margin: 0; font-size: 32px; font-weight: bold; letter-spacing: 1px; }
+        /* 背景水印图标 */
+        .stat-icon-bg {
+            position: absolute;
+            right: -10px;
+            bottom: -10px;
+            font-size: 100px;
+            opacity: 0.15;
+            transform: rotate(-15deg);
+        }
+        
+        /* 渐变色定义 */
+        .bg-gradient-gold { background: linear-gradient(135deg, #C19D65 0%, #E8C488 100%); }
+        .bg-gradient-blue { background: linear-gradient(135deg, #409EFF 0%, #79bbff 100%); }
+        .bg-gradient-green { background: linear-gradient(135deg, #67C23A 0%, #95d475 100%); }
+        .bg-gradient-red { background: linear-gradient(135deg, #F56C6C 0%, #f89898 100%); }
+
+        /* --- 核心美化：图表容器 --- */
+        .chart-wrapper {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+            height: 100%;
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .chart-header span { font-size: 16px; font-weight: bold; color: var(--text-primary); border-left: 4px solid var(--el-color-primary); padding-left: 10px; }
+
+        /* 其他表格样式微调 */
+        .el-card { border-radius: 12px; border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.04) !important; }
+        .product-card img { height: 180px; width: 100%; object-fit: cover; border-radius: 12px 12px 0 0; }
+        .product-card { border-radius: 12px !important; overflow: hidden; transition: all 0.3s; border: none !important; box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; }
+        
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body>
+    <div id="app" v-cloak>
+        <div class="app-container">
+            <div class="sidebar">
+                <div class="logo-area"><div class="logo-icon"></div> 吾饮良品</div>
+                <el-menu :default-active="activeMenu" @select="handleSelect" :model-value="activeMenu">
+                    <el-menu-item index="dashboard"><el-icon><Odometer /></el-icon><span>数据概览</span></el-menu-item>
+                    <el-menu-item index="orders"><el-icon><Tickets /></el-icon><span>实时订单</span><el-tag v-if="pendingCount > 0" type="danger" effect="dark" size="small" round style="margin-left: auto">{{ pendingCount }}</el-tag></el-menu-item>
+                    <el-menu-item index="products"><el-icon><Goods /></el-icon><span>商品管理</span></el-menu-item>
+                    <el-menu-item index="stores"><el-icon><Shop /></el-icon><span>门店管理</span></el-menu-item>
+                    <el-menu-item index="users"><el-icon><User /></el-icon><span>用户管理</span></el-menu-item>
+                </el-menu>
+            </div>
+
+            <div class="main-content">
+                <div class="header">
+                    <h3>{{ pageTitle }}</h3>
+                    <div style="display: flex; align-items: center;">
+                        <el-button circle icon="Refresh" @click="fetchData" :loading="loading" style="margin-right: 15px;"></el-button>
+                        <div style="text-align: right; margin-right: 10px;">
+                            <div style="font-size: 14px; font-weight: bold;">Admin</div>
+                            <div style="font-size: 12px; color: #999;">超级管理员</div>
+                        </div>
+                        <el-avatar :size="40" style="background: #C19D65; color: #fff;">A</el-avatar>
+                    </div>
+                </div>
+
+                <div class="content-scroll">
+                    <template v-if="activeMenu === 'dashboard'">
+                    <div key="dashboard-page">
+                        <el-row :gutter="25" class="dashboard-row">
+                            <el-col :span="6">
+                                <div class="stat-card-new bg-gradient-gold">
+                                    <h4>今日总销售额</h4>
+                                    <p>¥{{ stats.totalSales.toLocaleString() }}</p>
+                                    <el-icon class="stat-icon-bg"><Money /></el-icon>
+                                </div>
+                            </el-col>
+                            <el-col :span="6">
+                                <div class="stat-card-new bg-gradient-blue">
+                                    <h4>总订单量</h4>
+                                    <p>{{ stats.totalOrders.toLocaleString() }}</p>
+                                    <el-icon class="stat-icon-bg"><List /></el-icon>
+                                </div>
+                            </el-col>
+                            <el-col :span="6">
+                                <div class="stat-card-new bg-gradient-green">
+                                    <h4>注册会员数</h4>
+                                    <p>{{ stats.totalUsers.toLocaleString() }}</p>
+                                    <el-icon class="stat-icon-bg"><User /></el-icon>
+                                </div>
+                            </el-col>
+                            <el-col :span="6">
+                                <div class="stat-card-new bg-gradient-red">
+                                    <h4>在售商品数</h4>
+                                    <p>{{ stats.productsCount }}</p>
+                                    <el-icon class="stat-icon-bg"><Goods /></el-icon>
+                                </div>
+                            </el-col>
+                        </el-row>
+
+                        <el-row :gutter="25">
+                            <el-col :span="16">
+                                <div class="chart-wrapper">
+                                    <div class="chart-header"><span>近7日销售趋势</span><el-tag size="small" effect="plain">实时更新</el-tag></div>
+                                    <div id="salesChart" style="height: 350px;"></div>
+                                </div>
+                            </el-col>
+                            <el-col :span="8">
+                                <div class="chart-wrapper">
+                                    <div class="chart-header"><span>热销品类占比</span></div>
+                                    <div id="pieChart" style="height: 350px;"></div>
+                                </div>
+                            </el-col>
+                        </el-row>
+                    </div>
+                    </template>
+
+                    <template v-if="activeMenu === 'orders'">
+                    <div key="orders-page">
+                        <el-card shadow="never">
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-weight: bold; font-size: 16px;">实时订单</span>
+                                    <el-tag type="info" size="large">共 {{ stats.recentOrders ? stats.recentOrders.length : 0 }} 个订单</el-tag>
+                                </div>
+                            </template>
+                            <el-table :data="stats.recentOrders" style="width: 100%" :header-cell-style="{background:'#f5f7fa',color:'#606266', fontWeight: 'bold'}" stripe>
+                                <el-table-column prop="id" label="订单号" width="150"><template #default="scope"><span style="font-family: monospace;">#{{ scope.row.id.slice(-6) }}</span></template></el-table-column>
+                                <el-table-column label="用户" width="120"><template #default="scope">{{ scope.row.userId }}</template></el-table-column>
+                                <el-table-column label="类型" width="100"><template #default="scope"><el-tag :type="scope.row.type === '外送' ? 'warning' : 'info'" effect="light">{{ scope.row.type || '自提' }}</el-tag></template></el-table-column>
+                                <el-table-column label="外送地址" min-width="180"><template #default="scope"><div v-if="scope.row.type === '外送' && scope.row.address" style="display: flex; align-items: center;"><el-icon style="margin-right: 4px; color: #999;"><Location /></el-icon> {{ scope.row.address }}</div><div v-else style="color: #ccc;">-</div></template></el-table-column>
+                                <el-table-column prop="date" label="下单时间" width="180"></el-table-column>
+                                <el-table-column label="商品"><template #default="scope"><div v-for="item in scope.row.items" :key="item.product.id" style="margin-bottom: 2px;">{{ item.product.name }} <span style="color: #999;">x{{ item.quantity }}</span></div></template></el-table-column>
+                                <el-table-column label="金额" width="100"><template #default="scope"><span style="color: #F56C6C; font-weight: bold;">¥{{ scope.row.total }}</span></template></el-table-column>
+                                <el-table-column label="状态" width="100"><template #default="scope"><el-tag :type="scope.row.status === '制作中' ? 'warning' : 'success'" effect="dark">{{ scope.row.status }}</el-tag></template></el-table-column>
+                                <el-table-column label="操作" width="100" fixed="right"><template #default="scope"><el-button v-if="scope.row.status === '制作中'" size="small" type="primary" @click="completeOrder(scope.row.id)">完成</el-button><span v-else style="color: #67c23a; font-size: 12px;">已完成</span></template></el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                    </template>
+
+                    <template v-if="activeMenu === 'products'">
+                    <div key="products-page">
+                        <el-card shadow="never">
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div style="display: flex; align-items: center; gap: 15px;">
+                                        <span style="font-weight: bold; font-size: 16px;">商品管理</span>
+                                        <el-tag type="info" size="large">共 {{ products.length }} 个商品</el-tag>
+                                    </div>
+                                    <el-button type="primary" size="large" icon="Plus" @click="productDialogVisible = true" color="#C19D65">新增商品</el-button>
+                                </div>
+                            </template>
+                            <el-row :gutter="20">
+                            <el-col :span="6" v-for="prod in products" :key="prod.id" style="margin-bottom: 20px;">
+                                <el-card :body-style="{ padding: '0px' }" class="product-card">
+                                    <div style="position: relative;">
+                                        <img :src="prod.image" class="product-image" onerror="this.style.backgroundColor='#f0f0f0'">
+                                        <div style="position: absolute; top: 10px; right: 10px;"><el-tag effect="dark" type="warning" v-if="prod.tags && prod.tags.length > 0">{{ prod.tags[0] }}</el-tag></div>
+                                        <div style="position: absolute; top: 10px; left: 10px;">
+                                            <el-popconfirm title="确定删除该商品?" @confirm="deleteProduct(prod.id)">
+                                                <template #reference>
+                                                    <el-button circle size="small" type="danger" icon="Delete" style="opacity: 0.8;"></el-button>
+                                                </template>
+                                            </el-popconfirm>
+                                        </div>
+                                    </div>
+                                    <div style="padding: 15px;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                            <div style="font-weight: bold; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%;">{{ prod.name }}</div>
+                                            <div style="color: #F56C6C; font-weight: bold; font-size: 18px;">¥{{ prod.price }}</div>
+                                        </div>
+                                        <div style="font-size: 12px; color: #999; line-height: 1.4; height: 34px; overflow: hidden;">{{ prod.desc }}</div>
+                                    </div>
+                                </el-card>
+                            </el-col>
+                        </el-row>
+                        </el-card>
+                    </div>
+                    </template>
+
+                    <template v-if="activeMenu === 'stores'">
+                    <div key="stores-page">
+                        <el-card shadow="never">
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div style="display: flex; align-items: center; gap: 15px;">
+                                        <span style="font-weight: bold; font-size: 16px;">门店管理</span>
+                                        <el-tag type="info" size="large">共 {{ stores.length }} 个门店</el-tag>
+                                    </div>
+                                    <el-button type="primary" icon="Plus" @click="openStoreDialog('add')" color="#C19D65">新增门店</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="stores" style="width: 100%" :header-cell-style="{background:'#f5f7fa', fontWeight: 'bold'}" stripe>
+                                <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                                <el-table-column prop="name" label="门店名称" width="250" style="font-weight: bold;"></el-table-column>
+                                <el-table-column prop="address" label="地址"></el-table-column>
+                                <el-table-column prop="distance" label="距离" width="100"></el-table-column>
+                                <el-table-column prop="status" label="状态" width="120"><template #default="scope"><el-tag :type="scope.row.status === '营业中' ? 'success' : 'info'" effect="plain">{{ scope.row.status }}</el-tag></template></el-table-column>
+                                <el-table-column label="操作" width="180" fixed="right"><template #default="scope"><el-button size="small" link type="primary" @click="openStoreDialog('edit', scope.row)">编辑</el-button><el-popconfirm title="确定删除该门店?" @confirm="deleteStore(scope.row.id)"><template #reference><el-button size="small" link type="danger">删除</el-button></template></el-popconfirm></template></el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                    </template>
+
+                    <template v-if="activeMenu === 'users'">
+                    <div key="users-page">
+                        <el-card shadow="never">
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div style="display: flex; align-items: center; gap: 15px;">
+                                        <span style="font-weight: bold; font-size: 16px;">用户管理</span>
+                                        <el-tag type="info" size="large">共 {{ users.length }} 个用户</el-tag>
+                                    </div>
+                                </div>
+                            </template>
+                            <el-table :data="users" style="width: 100%" :header-cell-style="{background:'#f5f7fa', fontWeight: 'bold'}" stripe>
+                                <el-table-column prop="id" label="用户ID" width="150"></el-table-column>
+                                <el-table-column prop="phone" label="手机号" width="150"></el-table-column>
+                                <el-table-column prop="name" label="昵称" width="200"></el-table-column>
+                                <el-table-column prop="level" label="会员等级" width="120"><template #default="scope"><el-tag :type="scope.row.level === '黄金会员' ? 'warning' : scope.row.level === '钻石会员' ? 'success' : 'info'" effect="plain">{{ scope.row.level || '普通会员' }}</el-tag></template></el-table-column>
+                                <el-table-column prop="points" label="积分" width="100"></el-table-column>
+                                <el-table-column prop="balance" label="余额" width="120"></el-table-column>
+                                <el-table-column label="操作" width="150" fixed="right"><template #default="scope"><el-button size="small" link type="primary" @click="viewUserOrders(scope.row)">查看订单</el-button></template></el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <el-dialog v-model="dialogVisible" :title="dialogType === 'add' ? '新增门店' : '编辑门店'" width="500px">
+            <el-form :model="storeForm" label-width="80px">
+                <el-form-item label="名称"><el-input v-model="storeForm.name"></el-input></el-form-item>
+                <el-form-item label="地址"><el-input v-model="storeForm.address"></el-input></el-form-item>
+                <el-form-item label="距离"><el-input v-model="storeForm.distance"></el-input></el-form-item>
+                <el-form-item label="状态"><el-radio-group v-model="storeForm.status"><el-radio label="营业中">营业中</el-radio><el-radio label="休息中">休息中</el-radio></el-radio-group></el-form-item>
+            </el-form>
+            <template #footer><span><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" @click="saveStore" color="#C19D65">保存</el-button></span></template>
+        </el-dialog>
+
+        <el-dialog v-model="productDialogVisible" title="新增商品" width="500px" @open="resetProductForm">
+            <el-form :model="productForm" label-width="100px">
+                <el-form-item label="商品图片">
+                    <el-upload
+                        :auto-upload="false"
+                        :on-change="handleImageChange"
+                        :show-file-list="false"
+                        accept="image/*"
+                        limit="1">
+                        <el-button type="primary">选择图片</el-button>
+                        <template #tip>
+                            <div class="el-upload__tip">支持jpg/png格式，文件大小不超过5MB</div>
+                        </template>
+                    </el-upload>
+                    <div v-if="productForm.imagePreview" style="margin-top: 10px;">
+                        <img :src="productForm.imagePreview" style="max-width: 200px; max-height: 200px; border-radius: 4px;" />
+                        <div style="margin-top: 5px;">
+                            <el-button size="small" type="danger" @click="clearImage">清除图片</el-button>
+                        </div>
+                    </div>
+                </el-form-item>
+                <el-form-item label="商品名称"><el-input v-model="productForm.name"></el-input></el-form-item>
+                <el-form-item label="价格"><el-input v-model="productForm.price" type="number"></el-input></el-form-item>
+                <el-form-item label="描述"><el-input v-model="productForm.desc" type="textarea" :rows="3"></el-input></el-form-item>
+                <el-form-item label="分类">
+                    <el-select v-model="productForm.categoryId" placeholder="请选择分类">
+                        <el-option label="应季新品" value="0"></el-option>
+                        <el-option label="吾家必喝" value="1"></el-option>
+                        <el-option label="经典奶茶" value="2"></el-option>
+                        <el-option label="小零食" value="3"></el-option>
+                        <el-option label="鲜香果茶" value="4"></el-option>
+                    </el-select>
+                </el-form-item>
+            </el-form>
+            <template #footer><span><el-button @click="productDialogVisible = false">取消</el-button><el-button type="primary" @click="saveProduct" color="#C19D65">保存</el-button></span></template>
+        </el-dialog>
+
+        <el-dialog v-model="userOrdersVisible" title="用户历史订单" width="800px">
+            <el-table :data="currentUserOrders" style="width: 100%" height="400">
+                <el-table-column prop="id" label="订单号" width="140"><template #default="scope">#{{ scope.row.id.slice(-6) }}</template></el-table-column>
+                <el-table-column prop="date" label="时间" width="160"></el-table-column>
+                <el-table-column label="商品">
+                    <template #default="scope">
+                        <div v-for="item in scope.row.items" style="font-size: 12px;">
+                            {{ item.product.name }} x{{ item.quantity }}
+                        </div>
+                    </template>
+                </el-table-column>
+                <el-table-column prop="total" label="总价" width="100"><template #default="scope">¥{{ scope.row.total }}</template></el-table-column>
+                <el-table-column prop="status" label="状态" width="100"></el-table-column>
+            </el-table>
+        </el-dialog>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <script src="https://unpkg.com/echarts/dist/echarts.min.js"></script>
+
+    <script>
+        const { createApp, ref, onMounted, computed, nextTick, reactive } = Vue;
+        const app = createApp({
+            setup() {
+                const activeMenu = ref('dashboard');
+                const loading = ref(false);
+                const pageTitle = ref('数据概览');
+                const API_HOST = 'http://localhost:3000'; 
+                const stats = ref({ totalSales: 0, totalOrders: 0, totalUsers: 0, productsCount: 0, recentOrders: [], chartData: { days: [], salesTrend: [], categoryRatio: [] } });
+                const products = ref([]);
+                const stores = ref([]);
+                const users = ref([]); // 用户列表
+                const pendingCount = computed(() => stats.value.recentOrders ? stats.value.recentOrders.filter(o => o.status === '制作中').length : 0);
+
+                const dialogVisible = ref(false);
+                const dialogType = ref('add'); 
+                const storeForm = reactive({ id: null, name: '', address: '', distance: '', status: '营业中' });
+                const productDialogVisible = ref(false);
+                const productForm = reactive({ name: '', price: '', desc: '', categoryId: '0', imageFile: null, imagePreview: '' });
+
+                // [新增] 用户订单查看相关状态
+                const userOrdersVisible = ref(false);
+                const currentUserOrders = ref([]);
+
+                const handleSelect = (key) => { 
+                    activeMenu.value = key; 
+                    const titles = { dashboard: '数据概览', orders: '订单管理', products: '商品管理', stores: '门店管理', users: '用户管理' };
+                    pageTitle.value = titles[key] || '数据概览';
+                    if(key === 'dashboard') {
+                        setTimeout(initCharts, 100);
+                    }
+                };
+
+                // --- 核心修改：更美观的图表配置 ---
+                const initCharts = () => {
+                    const chartData = stats.value.chartData || { days: [], salesTrend: [], categoryRatio: [] };
+                    
+                    // 1. 销售趋势图
+                    const salesDom = document.getElementById('salesChart');
+                    if(salesDom) {
+                        echarts.dispose(salesDom);
+                        echarts.init(salesDom).setOption({
+                            tooltip: { trigger: 'axis', backgroundColor: 'rgba(255,255,255,0.95)', padding: [10, 15], textStyle: { color: '#333' } },
+                            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                            xAxis: { type: 'category', data: chartData.days, axisLine: { lineStyle: { color: '#eee' } }, axisLabel: { color: '#999' } },
+                            yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#eee' } } },
+                            series: [{ 
+                                data: chartData.salesTrend, 
+                                type: 'line', 
+                                smooth: true, 
+                                symbolSize: 8,
+                                itemStyle: { color: '#C19D65' }, 
+                                areaStyle: { 
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(193, 157, 101, 0.4)' }, 
+                                        { offset: 1, color: 'rgba(193, 157, 101, 0.05)' }
+                                    ]) 
+                                } 
+                            }]
+                        });
+                    }
+
+                    // 2. 占比图 (圆环风格)
+                    const pieDom = document.getElementById('pieChart');
+                    if(pieDom) {
+                        echarts.dispose(pieDom);
+                        echarts.init(pieDom).setOption({
+                            tooltip: { trigger: 'item' },
+                            legend: { bottom: '0%', left: 'center', itemWidth: 10, itemHeight: 10 },
+                            color: ['#C19D65', '#409EFF', '#67C23A', '#F56C6C', '#909399'],
+                            series: [{ 
+                                type: 'pie', 
+                                radius: ['45%', '70%'], 
+                                center: ['50%', '45%'],
+                                itemStyle: { borderRadius: 5, borderColor: '#fff', borderWidth: 2 },
+                                data: chartData.categoryRatio 
+                            }]
+                        });
+                    }
+                };
+
+
+                // 只刷新图表数据（销售趋势和品类占比）
+                const fetchChartData = async () => {
+                    try {
+                        const resStats = await fetch(API_HOST + '/api/admin/stats');
+                        if(resStats.ok) { 
+                            const statsData = await resStats.json();
+                            // 只更新图表相关的数据
+                            stats.value.chartData = statsData.chartData;
+                            stats.value.totalSales = statsData.totalSales;
+                            stats.value.totalOrders = statsData.totalOrders;
+                            stats.value.totalUsers = statsData.totalUsers;
+                            stats.value.productsCount = statsData.productsCount;
+                            // 更新图表
+                            if(activeMenu.value === 'dashboard') nextTick(() => initCharts());
+                        }
+                    } catch (e) { 
+                        console.error('fetchChartData 错误:', e);
+                    }
+                };
+
+                const fetchData = async () => {
+                    loading.value = true;
+                    try {
+                        const resInit = await fetch(API_HOST + '/api/init');
+                        if(resInit.ok) { 
+                            const data = await resInit.json(); 
+                            products.value = data.products || []; 
+                            stores.value = data.stores || []; 
+                        }
+                        // 只更新订单列表，不更新图表数据
+                        const resStats = await fetch(API_HOST + '/api/admin/stats');
+                        if(resStats.ok) { 
+                            const statsData = await resStats.json();
+                            // 只更新订单列表和统计数据，不更新图表数据
+                            stats.value.recentOrders = statsData.recentOrders || [];
+                            stats.value.totalSales = statsData.totalSales;
+                            stats.value.totalOrders = statsData.totalOrders;
+                            stats.value.totalUsers = statsData.totalUsers;
+                            stats.value.productsCount = statsData.productsCount;
+                            // 不更新 chartData，也不调用 initCharts()
+                        }
+                        // 获取用户数据
+                        const resUsers = await fetch(API_HOST + '/api/admin/users');
+                        if(resUsers.ok) { 
+                            const uData = await resUsers.json(); 
+                            if(uData.success && Array.isArray(uData.data)) {
+                                users.value = uData.data;
+                            } else {
+                                users.value = [];
+                            }
+                        } else {
+                            console.error('获取用户数据失败，状态码:', resUsers.status);
+                            users.value = [];
+                        }
+                        // 移除图表更新，图表由fetchChartData单独处理
+                    } catch (e) { 
+                        console.error('fetchData 错误:', e);
+                        ElementPlus.ElMessage.error("连接服务器失败: " + e.message); 
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const handleImageChange = (file) => {
+                    productForm.imageFile = file.raw;
+                    // 创建预览
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        productForm.imagePreview = e.target.result;
+                    };
+                    reader.readAsDataURL(file.raw);
+                };
+
+                const clearImage = () => {
+                    productForm.imageFile = null;
+                    productForm.imagePreview = '';
+                };
+
+                const resetProductForm = () => {
+                    productForm.name = '';
+                    productForm.price = '';
+                    productForm.desc = '';
+                    productForm.categoryId = '0';
+                    productForm.imageFile = null;
+                    productForm.imagePreview = '';
+                };
+
+                const saveProduct = async () => {
+                    if(!productForm.name || !productForm.price) return ElementPlus.ElMessage.warning('请填写完整');
+                    try {
+                        // 使用FormData来发送文件和表单数据
+                        const formData = new FormData();
+                        formData.append('name', productForm.name);
+                        formData.append('price', productForm.price);
+                        formData.append('desc', productForm.desc || '');
+                        formData.append('categoryId', productForm.categoryId);
+                        formData.append('tags', JSON.stringify([]));
+                        
+                        // 如果有图片文件，添加到FormData
+                        if (productForm.imageFile) {
+                            formData.append('image', productForm.imageFile);
+                        }
+
+                        const res = await fetch(API_HOST + '/api/admin/products', { 
+                            method: 'POST', 
+                            body: formData  // 不要设置Content-Type，让浏览器自动设置（包含boundary）
+                        });
+                        
+                        if (res.ok) {
+                            ElementPlus.ElMessage.success('添加成功');
+                            resetProductForm();
+                            productDialogVisible.value = false;
+                            fetchData();
+                        } else {
+                            const errorData = await res.json();
+                            ElementPlus.ElMessage.error(errorData.error || '添加失败');
+                        }
+                    } catch(e) {
+                        console.error('添加商品错误:', e);
+                        ElementPlus.ElMessage.error('添加失败: ' + e.message);
+                    }
+                };
+
+                const deleteProduct = async (productId) => {
+                    try {
+                        const res = await fetch(API_HOST + '/api/admin/products/' + productId, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (data.success) {
+                            ElementPlus.ElMessage.success('删除成功');
+                            fetchData();
+                        } else {
+                            ElementPlus.ElMessage.error(data.error || '删除失败');
+                        }
+                    } catch (e) {
+                        ElementPlus.ElMessage.error('删除失败');
+                    }
+                };
+
+                const completeOrder = async (id) => {
+                    try { await fetch(API_HOST + '/api/admin/orders/' + id + '/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: '已完成' }) }); fetchData(); } catch(e) {}
+                };
+
+                const openStoreDialog = (type, row) => {
+                    dialogType.value = type;
+                    if (type === 'edit' && row) Object.assign(storeForm, row);
+                    else { storeForm.id = null; storeForm.name = ''; storeForm.address = ''; storeForm.distance = ''; storeForm.status = '营业中'; }
+                    dialogVisible.value = true;
+                };
+                const saveStore = async () => {
+                    let url = API_HOST + '/api/admin/stores' + (dialogType.value === 'edit' ? '/' + storeForm.id : '');
+                    let method = dialogType.value === 'edit' ? 'PUT' : 'POST';
+                    await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(storeForm) });
+                    dialogVisible.value = false; fetchData();
+                };
+                const deleteStore = async (id) => { await fetch(API_HOST + '/api/admin/stores/' + id, { method: 'DELETE' }); fetchData(); };
+
+                // [新增] 查看用户历史订单方法
+                const viewUserOrders = async (user) => {
+                    currentUserOrders.value = [];
+                    userOrdersVisible.value = true;
+                    try {
+                        // 请求后端接口，带上 userId (这里使用 phone 作为标识)
+                        const res = await fetch(API_HOST + '/api/orders?userId=' + user.phone);
+                        if (res.ok) {
+                            const data = await res.json();
+                            currentUserOrders.value = data.data;
+                        }
+                    } catch (e) {
+                        ElementPlus.ElMessage.error("获取订单失败");
+                    }
+                };
+
+                onMounted(() => { 
+                    fetchData(); 
+                    // 首次加载时立即获取图表数据
+                    fetchChartData(); 
+                    // 其他数据每5秒刷新一次
+                    setInterval(fetchData, 5000); 
+                    // 图表数据（销售趋势和品类占比）每15秒刷新一次
+                    setInterval(fetchChartData, 15000); 
+                });
+                return { 
+                    activeMenu, loading, pageTitle, stats, products, stores, users, pendingCount,
+                    dialogVisible, dialogType, storeForm, 
+                    productDialogVisible, productForm, 
+                    userOrdersVisible, currentUserOrders, viewUserOrders,
+                    handleSelect, fetchData, completeOrder, openStoreDialog, saveStore, deleteStore, 
+                    saveProduct, deleteProduct, handleImageChange, clearImage, resetProductForm 
+                };
+            }
+        });
+        for (const [key, component] of Object.entries(ElementPlusIconsVue)) { app.component(key, component) }
+        app.use(ElementPlus); app.mount('#app');
+    </script>
+</body>
+</html>

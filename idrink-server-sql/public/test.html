@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>测试页面</title>
+</head>
+<body>
+    <h1>服务器连接测试</h1>
+    <div id="result"></div>
+    <script>
+        async function test() {
+            const result = document.getElementById('result');
+            try {
+                const res = await fetch('http://localhost:3000/api/admin/users');
+                const data = await res.json();
+                result.innerHTML = '<h2>✅ 连接成功</h2><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            } catch (e) {
+                result.innerHTML = '<h2>❌ 连接失败</h2><p>' + e.message + '</p>';
+            }
+        }
+        test();
+    </script>
+</body>
+</html>
+
